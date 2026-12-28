@@ -1,0 +1,82 @@
+@startuml RoutingPlanAssembly_ObjectDiagram
+skinparam objectAttributeFontSize 12
+skinparam shadowing false
+skinparam object {
+  BackgroundColor #FDFDFD
+  BorderColor #444444
+}
+object "maria : Dispatcher" as dispatcher1 {
+  userId = 12
+  fullName = "Maria Lysenko"
+  email = "m.lysenko@poshta.ua"
+  phone = "+380 50 312 7744"
+  passwordHash = "$2a$11$Xk9pQ2vR7mLs4tYb8nWc0e"
+  status = ACTIVE
+  role = DISPATCHER
+  interfaceLanguage = "uk"
+  activationToken = null
+  activationTokenExpiresAt = "2026-09-20T12:00:00"
+  workPhone = "+380 67 410 2285"
+  defaultMapView = "50.4501, 30.5234, zoom 12"
+  /activePlanCount = 1
+}
+object "planOct05 : RoutingPlan" as plan1 {
+  planId = 42
+  deliveryDate = "2026-10-05"
+  status = DRAFT
+  createdAt = "2026-10-04T14:30:00"
+  /totalOrders = 2
+  /totalVehicles = 1
+}
+object "depotNorth : Depot" as depot1 {
+  depotId = 1
+  name = "Depot Northern"
+  address = "12 Elektrykiv St, Kyiv"
+  workingHours = "07:00–20:00"
+  contactInfo = "+380 44 591 1020"
+  status = ACTIVE
+}
+object "order1087 : Order" as order1 {
+  orderId = 1087
+  customerName = "Andrii Kovalenko"
+  customerPhone = "+380 50 987 6543"
+  deliveryAddress = "78 Khreshchatyk St, Kyiv"
+  weightKg = 12.5
+  volumeM3 = 0.08
+  timeWindowStart = "2026-10-05T09:00"
+  timeWindowEnd = "2026-10-05T12:00"
+  serviceDurationMin = 15
+  status = UNASSIGNED
+  deliveryDate = "2026-10-05"
+}
+object "order1088 : Order" as order2 {
+  orderId = 1088
+  customerName = "Olena Shevchenko"
+  customerPhone = "+380 63 456 7890"
+  deliveryAddress = "5A Peremohy Ave, Kyiv"
+  weightKg = 5.3
+  volumeM3 = 0.04
+  timeWindowStart = "2026-10-05T14:00"
+  timeWindowEnd = "2026-10-05T17:00"
+  serviceDurationMin = 10
+  status = UNASSIGNED
+  deliveryDate = "2026-10-05"
+}
+object "vanKangoo : Vehicle" as vehicle1 {
+  vehicleId = 7
+  licensePlate = "AA 4521 BK"
+  make = "Renault"
+  model = "Kangoo"
+  maxPayloadKg = 650.0
+  maxVolumeM3 = 3.5
+  category = "B"
+  status = ACTIVE
+}
+dispatcher1 --> plan1      : creates
+dispatcher1 --> depot1     : assigned to
+plan1 --> depot1           : starts from
+plan1 o-- order1           : includes
+plan1 o-- order2           : includes
+plan1 o-- vehicle1         : utilizes
+depot1 o-- vehicle1        : houses
+@enduml

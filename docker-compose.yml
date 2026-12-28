@@ -1,0 +1,62 @@
+name: mapz-lab11
+
+services:
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: ${DB_NAME:-RouteOptimizerDb}
+      POSTGRES_USER: routes
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD before starting Compose}
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        mkdir -p /run/route-tls
+        umask 077
+        openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj /CN=db \
+          -keyout /run/route-tls/server.key -out /run/route-tls/server.crt
+        chown postgres:postgres /run/route-tls/server.key /run/route-tls/server.crt
+        exec docker-entrypoint.sh postgres -c ssl=on \
+          -c ssl_cert_file=/run/route-tls/server.crt -c ssl_key_file=/run/route-tls/server.key
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "routes", "-d", "${DB_NAME:-RouteOptimizerDb}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  app:
+    build: .
+    environment:
+      RejectAssignments: "${REJECT_ASSIGNMENTS:-false}"
+      ConnectionStrings__Routes: "Host=db;Port=5432;Database=${DB_NAME:-RouteOptimizerDb};Username=routes;SSL Mode=Require;GSS Encryption Mode=Disable;Timeout=3;Command Timeout=3"
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD before starting Compose}
+      RoutingUrl: ${ROUTING_URL:-}
+      MatrixTimeoutMs: ${MATRIX_TIMEOUT_MS:-5000}
+      MatrixDelayMs: ${MATRIX_DELAY_MS:-0}
+      MatrixFailure: ${MATRIX_FAILURE:-false}
+      GeocoderUrl: ${GEOCODER_URL:-}
+      RejectInvitations: ${REJECT_INVITATIONS:-false}
+      DemoMode: ${DEMO_MODE:-false}
+      NORTH_ADMIN_PASSWORD: ${NORTH_ADMIN_PASSWORD:-}
+      NORTH_DISPATCHER_PASSWORD: ${NORTH_DISPATCHER_PASSWORD:-}
+      NORTH_DRIVER_PASSWORD: ${NORTH_DRIVER_PASSWORD:-}
+      WEST_ADMIN_PASSWORD: ${WEST_ADMIN_PASSWORD:-}
+      WEST_DISPATCHER_PASSWORD: ${WEST_DISPATCHER_PASSWORD:-}
+      WEST_DRIVER_PASSWORD: ${WEST_DRIVER_PASSWORD:-}
+    restart: on-failure
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./web
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:80"
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  db-data:

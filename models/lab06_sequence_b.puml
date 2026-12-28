@@ -1,0 +1,128 @@
+@startuml SequenceDiagram_B
+hide footbox
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam sequenceMessageAlign center
+skinparam maxMessageSize 65
+skinparam BoxPadding 8
+skinparam sequence {
+  ArrowColor #34465B
+  LifeLineBorderColor #738399
+  ParticipantBorderColor #34465B
+  ParticipantBackgroundColor #EDF3FA
+  ActorBorderColor #34465B
+  GroupBorderColor #738399
+  GroupBackgroundColor #F8FAFC
+  LifeLineBackgroundColor #E4EDF8
+}
+title Сценарій Б: коригування та призначення маршруту
+actor "Диспетчер" as D
+participant "route : Route" as R
+participant "stop : RouteStop" as T
+participant "optimizer :\nRouteOptimizer" as O
+participant "schedule :\nShiftSchedule" as H
+participant "vehicle : Vehicle" as V
+participant "notificationService :\nINotificationService" as N
+participant "plan : RoutingPlan" as P
+
+alt route.status = DRAFT або ASSIGNED
+  opt route.status = ASSIGNED
+    D -> R : unassign()
+    activate R
+    R ->> P : onRouteStatusChanged(route)
+    activate P
+    note left of P : Узгодити стан плану з поточними\nстанами його маршрутів.
+    deactivate P
+    R --> D : завершено (void)
+    deactivate R
+  end
+
+  opt диспетчер змінює порядок зупинок
+    D -> R : reorderStops(newSequence)
+    activate R
+    R -> R : setStops(sequence)
+    activate R
+    loop для кожної зупинки, починаючи з i = 0
+      R -> T : setSequence(i + 1)
+      activate T
+      T --> R : завершено (void)
+      deactivate T
+    end
+    note right of R : Оновлено час прибуття, тривалість і відстань.
+    R --> R : завершено (void)
+    deactivate R
+    R --> D : завершено (void)
+    deactivate R
+
+    D -> O : validateConstraints(route)
+    activate O
+    O --> D : violations : List<String>
+    deactivate O
+    opt violations не порожній
+      note over D,O
+        UC17 (4a): показати попередження про порушення.
+        Попередження не забороняє збереження коригувань.
+      end note
+    end
+  end
+
+  loop route.status = DRAFT і диспетчер продовжує спроби
+    D -> R : assign(driver, vehicle)
+    activate R
+    par driver обраний і його schedule визначено
+      R -> H : isDriverAvailable(plannedStartTime)
+      activate H
+      H --> R : driverAvailable : boolean
+      deactivate H
+    else vehicle обраний
+      R -> V : isAvailable()
+      activate V
+      V --> R : vehicleAvailable : boolean
+      deactivate V
+    end
+    note right of R
+      crewEligible враховує обидві перевірки
+      та належність пари компанії депо.
+      Route перевіряє масу, об’єм і час повернення.
+    end note
+    alt crewEligible ∧ loadFits ∧ timeFits
+      note right of R : Попереднє призначення
+      R -> N : notifyDriverAssignment(driver, route)
+      activate N
+      N --> R : accepted : boolean
+      deactivate N
+      alt accepted
+        note right of R : Призначення збережено (ASSIGNED).
+        R ->> P : onRouteStatusChanged(route)
+        activate P
+        R --> D : завершено (void)
+        note left of P
+          Після підтвердження доставки
+          водій бачить рейс у кабінеті.
+        end note
+        deactivate P
+      else відмова сервісу
+        note right of R
+          Зв’язки з водієм і авто знято.
+          Маршрут залишається у DRAFT.
+        end note
+        R --> D : сповіщення відхилено, рейс не призначено
+      end
+    else умову T2 не виконано
+      note over D,R
+        Охоронна умова хибна: маршрут залишається DRAFT.
+        Диспетчер коригує рейс або змінює пару.
+      end note
+      R --> D : відмовлено у призначенні
+    end
+    deactivate R
+  end
+else route.status = IN_PROGRESS або SUSPENDED або COMPLETED
+  note over D,R
+    Коригування та призначення недоступні.
+    unassign(), reorderStops() і assign() не викликаються;
+    стан маршруту не змінюється.
+  end note
+end
+@enduml

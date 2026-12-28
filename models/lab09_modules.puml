@@ -1,0 +1,55 @@
+@startuml
+!include <C4/C4_Component>
+title Серверний застосунок - компоненти та внутрішні залежності
+LAYOUT_TOP_DOWN()
+skinparam shadowing false
+skinparam nodesep 45
+skinparam ranksep 45
+
+Container_Boundary(server, "Серверний застосунок (модульний моноліт)") {
+  Component(api, "API-шлюз", "Api", "Приймає запити, визначає компанію\nCa = 0, Ce = 7, I = 1,00")
+  Component(reports, "Звітність", "Reports", "Формує звіти за рейсами\nCa = 1, Ce = 3, I = 0,75")
+  Component(execution, "Виконання та моніторинг", "Execution", "Фіксує результати доставок\nCa = 2, Ce = 3, I = 0,60")
+  Component(planning, "Планування", "Planning", "Формує плани на дату, запускає оптимізацію\nCa = 1, Ce = 6, I = 0,86")
+  Component(routes, "Маршрути", "Routes", "Створює, редагує та призначає рейси\nCa = 4, Ce = 3, I = 0,43")
+  Component(staff, "Компанія та персонал", "Staff", "Керує доступом і змінами водіїв\nCa = 3, Ce = 1, I = 0,25")
+  Component(fleet, "Автопарк та депо", "Fleet", "Надає транспорт і дані депо\nCa = 3, Ce = 1, I = 0,25")
+  Component(orders, "Замовлення", "Orders", "Імпортує замовлення компанії\nCa = 3, Ce = 1, I = 0,25")
+  Component(opt, "Оптимізація маршрутів", "Optimization", "Розподіляє зупинки між автомобілями\nCa = 1, Ce = 0, I = 0,00")
+  Component(store, "Доступ до даних", "Persistence", "Зберігає доменні дані в PostgreSQL\nCa = 7, Ce = 0, I = 0,00")
+}
+
+Rel(api, staff, "IAccounts, IShifts, IAuditLog")
+Rel(api, fleet, "IFleet")
+Rel(api, orders, "IOrders")
+Rel(api, planning, "IPlanning")
+Rel(api, routes, "IRoutes")
+Rel(api, execution, "IExecution")
+Rel(api, reports, "IReports")
+Rel(reports, execution, "IExecution")
+Rel(reports, routes, "IRoutes")
+Rel(reports, store, "IPersistence")
+Rel(execution, orders, "IOrders")
+Rel(execution, routes, "IRoutes")
+Rel(planning, routes, "IRoutes, подія зміни стану")
+Rel(execution, store, "IPersistence")
+Rel(planning, orders, "IOrders")
+Rel(planning, fleet, "IFleet")
+Rel(planning, staff, "IShifts")
+Rel(planning, opt, "IOptimization")
+Rel(planning, store, "IPersistence")
+Rel(routes, staff, "IShifts")
+Rel(routes, fleet, "IFleet")
+Rel(routes, store, "IPersistence")
+Rel(staff, store, "IPersistence")
+Rel(fleet, store, "IPersistence")
+Rel(orders, store, "IPersistence")
+
+legend right
+  Стрілка вказує напрям залежності між компонентами.
+  Ca — кількість залежних компонентів.
+  Ce — кількість компонентів, від яких залежить цей.
+  I = Ce / (Ca + Ce).
+endlegend
+
+@enduml

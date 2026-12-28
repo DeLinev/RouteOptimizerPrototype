@@ -1,0 +1,445 @@
+@startuml RouteOptimizer_ClassDiagram
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #FDFDFD
+  BorderColor #444444
+  ArrowColor #555555
+}
+
+enum UserStatus {
+  ACTIVE
+  PENDING_ACTIVATION
+  DEACTIVATED
+}
+
+enum UserRole {
+  ADMIN
+  DISPATCHER
+  DRIVER
+}
+
+enum VehicleStatus {
+  ACTIVE
+  IN_REPAIR
+  DECOMMISSIONED
+}
+
+enum DepotStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum OrderStatus {
+  UNASSIGNED
+  ASSIGNED
+  IN_PROGRESS
+  DELIVERED
+  FAILED
+  CANCELLED
+  NEEDS_GEOCODING
+}
+
+enum PlanStatus {
+  DRAFT
+  OPTIMIZED
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum RouteStatus {
+  DRAFT
+  ASSIGNED
+  IN_PROGRESS
+  SUSPENDED
+  COMPLETED
+}
+
+enum ExecutionPhase {
+  LOADING
+  IN_TRANSIT
+  AT_STOP
+  RETURNING
+}
+
+enum StopStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  SKIPPED
+}
+
+interface IRoutingService {
+  +getDistanceMatrix(coordinates: List<Coordinate>): DistanceMatrix
+  +estimateTravelTime(from: Coordinate, to: Coordinate): int
+}
+
+interface IGeocodingService {
+  +geocode(address: String): List<Coordinate>
+  +reverseGeocode(coordinate: Coordinate): String
+}
+
+interface INotificationService {
+  +sendInvitation(email: String, activationLink: String): boolean
+  +notifyDriverAssignment(driver: Driver, route: Route): boolean
+  +getDeliveryStatus(notificationId: String): String
+}
+
+interface INavigationService {
+  +openInNavigator(coordinate: Coordinate): void
+  +buildRoute(waypoints: List<Coordinate>): void
+}
+
+interface IGeolocatable {
+  +getAddress(): String
+  +geocodeAddress(): Coordinate
+}
+
+class ExternalRoutingAdapter {
+  -apiKey: String
+  -baseUrl: String
+  -timeoutMs: int
+  +getDistanceMatrix(coordinates: List<Coordinate>): DistanceMatrix
+  +estimateTravelTime(from: Coordinate, to: Coordinate): int
+}
+
+class ExternalGeocodingAdapter {
+  -apiKey: String
+  -baseUrl: String
+  -timeoutMs: int
+  +geocode(address: String): List<Coordinate>
+  +reverseGeocode(coordinate: Coordinate): String
+}
+
+class ExternalNotificationAdapter {
+  -smtpServer: String
+  -senderEmail: String
+  -apiKey: String
+  +sendInvitation(email: String, activationLink: String): boolean
+  +notifyDriverAssignment(driver: Driver, route: Route): boolean
+  +getDeliveryStatus(notificationId: String): String
+}
+
+class NavigationAppAdapter {
+  -appScheme: String
+  -platform: String
+  -defaultApp: String
+  +openInNavigator(coordinate: Coordinate): void
+  +buildRoute(waypoints: List<Coordinate>): void
+}
+
+abstract class User {
+  #userId: int
+  #fullName: String
+  #email: String
+  #phone: String
+  #passwordHash: String
+  #status: UserStatus
+  #role: UserRole
+  #interfaceLanguage: String
+  #activationToken: String [0..1]
+  #activationTokenExpiresAt: DateTime
+  +login(email: String, password: String): boolean
+  +updateProfile(fullName: String, email: String): void
+  +activate(token: String, newPassword: String): boolean
+  +deactivate(): void
+}
+
+class CompanyAdmin {
+  -position: String
+  -appointedAt: Date
+  -isOwner: boolean
+  +updatePosition(position: String): void
+  +transferOwnership(newOwner: CompanyAdmin): void
+}
+
+class Dispatcher {
+  -workPhone: String
+  -defaultMapView: String
+  -/activePlanCount: int
+  +getActivePlans(): List<RoutingPlan>
+  +getAssignedDepots(): List<Depot>
+  +setDefaultMapView(view: String): void
+}
+
+class Driver {
+  -licenseNumber: String
+  -licenseCategory: String
+  -isOnShift: boolean
+  +getAssignedRoute(date: Date): Route
+  +startShift(): void
+  +endShift(): void
+  +addShift(schedule: ShiftSchedule): void
+  +removeShift(schedule: ShiftSchedule): void
+}
+
+class Company {
+  -companyId: int
+  -name: String
+  -contactInfo: String
+  -defaultWorkingHours: String
+  -registrationDate: DateTime
+  +{static} register(name: String, contactInfo: String, adminName: String, adminEmail: String, depotAddress: String, depotLocation: Coordinate): Company
+  +updateCompanyData(name: String, contactInfo: String): void
+  +getEmployees(): List<User>
+  +getDepots(): List<Depot>
+  +addEmployee(fullName: String, email: String, role: UserRole): User
+  +addVehicle(licensePlate: String, maxPayloadKg: double, maxVolumeM3: double): Vehicle
+  +addDepot(name: String, address: String, location: Coordinate): Depot
+  +getAuditLog(filter: AuditFilter): List<AuditLogEntry>
+}
+
+note right of Company : register створює основне депо компанії.
+
+class Depot {
+  -depotId: int
+  -name: String
+  -address: String
+  -workingHours: String
+  -contactInfo: String
+  -status: DepotStatus
+  +updateDetails(name: String, address: String): void
+  +updateDetails(name: String, address: String, location: Coordinate): void
+  +getActiveVehicles(): List<Vehicle>
+}
+
+class Vehicle {
+  -vehicleId: int
+  -licensePlate: String
+  -make: String
+  -model: String
+  -maxPayloadKg: double
+  -maxVolumeM3: double
+  -category: String
+  -status: VehicleStatus
+  +updateCharacteristics(payload: double, volume: double): void
+  +changeStatus(status: VehicleStatus): void
+  +isAvailable(): boolean
+  +getTotalCapacity(): String
+}
+
+class Order {
+  -orderId: int
+  -customerName: String
+  -customerPhone: String
+  -deliveryAddress: String
+  -weightKg: double
+  -volumeM3: double
+  -timeWindowStart: DateTime
+  -timeWindowEnd: DateTime
+  -serviceDurationMin: int
+  -status: OrderStatus
+  -deliveryDate: Date
+  +updateDetails(customerName: String, address: String): void
+  +cancel(): void
+  +reschedule(newDate: Date): void
+}
+
+class Coordinate {
+  -latitude: double
+  -longitude: double
+  -normalizedAddress: String
+  +distanceTo(other: Coordinate): double
+  +isValid(): boolean
+}
+
+class OrderImporter {
+  -supportedFormats: List<String>
+  -columnMapping: Map<String, String>
+  -failedRows: List<String>
+  +suggestColumnMapping(file: File): Map<String, String>
+  +importFromFile(file: File, deliveryDate: Date): List<Order>
+  +getFailedRows(): List<String>
+}
+
+class RoutingPlan {
+  -planId: int
+  -deliveryDate: Date
+  -status: PlanStatus
+  -createdAt: DateTime
+  -/totalOrders: int
+  -/totalVehicles: int
+  +addOrder(order: Order): void
+  +removeOrder(order: Order): void
+  +addVehicleDriverPair(vehicle: Vehicle, driver: Driver): void
+  +getUnassignedOrders(): List<Order>
+  +removeRoute(route: Route): void
+  +onRouteStatusChanged(route: Route): void
+  +getProgress(): double
+}
+
+class RouteOptimizer {
+  -maxIterations: int
+  -timeoutSeconds: int
+  -algorithm: String
+  +optimize(plan: RoutingPlan, matrix: DistanceMatrix): List<Route>
+  +validateConstraints(route: Route): List<String>
+}
+
+class Route {
+  -routeId: int
+  -totalDistanceKm: double
+  -estimatedDurationMin: int
+  -status: RouteStatus
+  -executionPhase: ExecutionPhase [0..1]
+  -currentStopIndex: int
+  -suspendedAt: DateTime [0..1]
+  -plannedStartTime: DateTime
+  -plannedEndTime: DateTime
+  +addStop(stop: RouteStop): void
+  +removeStop(stop: RouteStop): void
+  +reorderStops(newSequence: List<int>): void
+  +recalculateTimings(): void
+  -setStops(sequence: List<RouteStop>): void
+  +assign(driver: Driver, vehicle: Vehicle): void
+  +unassign(): void
+  +discard(): void
+  +start(): void
+  +departDepot(): void
+  +arriveAtStop(): void
+  +recordStopResult(result: DeliveryResult): void
+  +suspend(): void
+  +resume(): void
+  +complete(): void
+}
+
+note right of Route
+  executionPhase визначена тоді й лише тоді, коли
+  status має значення IN_PROGRESS, SUSPENDED або COMPLETED.
+end note
+
+class RouteStop {
+  -stopId: int
+  -sequenceNumber: int
+  -estimatedArrivalTime: DateTime
+  -actualArrivalTime: DateTime [0..1]
+  -status: StopStatus
+  -distanceFromPrevKm: double
+  -travelTimeFromPrevMin: int
+  +updateSequence(newNumber: int): void
+  ~setSequence(number: int): void
+  +markArrived(time: DateTime): void
+  +recordResult(result: DeliveryResult): void
+  +exportToNavigator(): String
+}
+
+class DeliveryResult {
+  -resultId: int
+  -deliveryTime: DateTime
+  -isSuccessful: boolean
+  -failureReason: String
+  -photoUrl: String
+  -comment: String
+  +recordSuccess(time: DateTime): void
+  +recordFailure(reason: String, photo: String): void
+}
+
+class ShiftSchedule {
+  -scheduleId: int
+  -workDate: Date
+  -startTime: DateTime
+  -endTime: DateTime
+  -isWorkDay: boolean
+  -breakDurationMin: int
+  +getDurationHours(): double
+  +hasConflictWith(other: ShiftSchedule): boolean
+  +isDriverAvailable(dateTime: DateTime): boolean
+}
+
+class DistanceMatrix {
+  -matrixId: int
+  -calculatedAt: DateTime
+  -points: List<Coordinate>
+  -distances: double[][]
+  -travelTimes: int[][]
+  +getDistance(fromIndex: int, toIndex: int): double
+  +getTravelTime(fromIndex: int, toIndex: int): int
+  +getSize(): int
+}
+
+class AuditLogEntry {
+  -entryId: int
+  -timestamp: DateTime
+  -userId: int
+  -userName: String
+  -userRole: UserRole
+  -ipAddress: String
+  -actionDescription: String
+  -entityType: String
+  -entityId: int
+  +formatForDisplay(): String
+  +matchesFilter(filter: AuditFilter): boolean
+}
+
+class ReportGenerator {
+  -availableTemplates: List<String>
+  -maxPeriodDays: int
+  -exportFormat: String
+  +getAvailableTemplates(): List<String>
+  +generate(parameters: ReportParameters): ReportDTO
+}
+
+User <|-- CompanyAdmin
+User <|-- Dispatcher
+User <|-- Driver
+
+IRoutingService <|.. ExternalRoutingAdapter
+IGeocodingService <|.. ExternalGeocodingAdapter
+INotificationService <|.. ExternalNotificationAdapter
+INavigationService <|.. NavigationAppAdapter
+IGeolocatable <|.. Order
+IGeolocatable <|.. Depot
+
+Company          "1" *-- "1..*" Depot            : contains
+Company          "1" *-- "1..*" User             : employs
+Company          "1" *-- "0..*" Vehicle          : owns
+Company          "1" *-- "0..*" AuditLogEntry    : logs
+Company          "1" *-- "0..*" Order            : receives
+
+Depot            "1" o-- "0..*" Vehicle          : houses
+
+RoutingPlan      "1" *-- "0..*" Route            : consists of
+Route            "1" *-- "1..*" RouteStop        : consists of
+RouteStop        "1" *-- "0..1" DeliveryResult   : produces
+Driver           "1" *-- "0..*" ShiftSchedule    : has
+
+RoutingPlan      "0..*" o-- "0..*" Order         : includes
+RoutingPlan      "0..*" o-- "0..*" Vehicle       : utilizes
+RoutingPlan      "0..*" o-- "0..*" Driver        : involves
+
+Dispatcher       "1" --> "0..*" RoutingPlan       : creates
+Dispatcher       "0..*" --> "0..*" Depot          : assigned to
+RoutingPlan      "0..*" --> "1" Depot             : starts from
+Route            "0..*" -- "0..1" Driver          : assigned to
+Route            "0..*" --> "0..1" Vehicle        : uses
+RouteStop        "0..1" --> "1" Order                : delivers
+Order            "0..*" --> "0..1" Coordinate     : located at
+Depot            "0..*" --> "1" Coordinate           : located at
+RoutingPlan      "1" --> "0..1" DistanceMatrix    : computed for
+RouteOptimizer   "1" --> "0..*" RoutingPlan       : optimizes
+RouteOptimizer   "1" --> "0..*" DistanceMatrix    : uses
+RouteOptimizer ..> Route : creates and validates
+OrderImporter    "1" --> "0..*" Order             : creates
+ReportGenerator  "1" --> "0..*" RoutingPlan       : analyzes
+
+IRoutingService      "1" --> "0..*" DistanceMatrix : produces
+IGeocodingService    "1" --> "0..*" Coordinate     : resolves
+INotificationService "1" --> "0..*" User           : sends invitation
+INotificationService "1" --> "0..*" Driver         : notifies assignment
+INavigationService   "1" --> "0..*" Coordinate     : navigates to
+
+User       ..> UserStatus
+User       ..> UserRole
+Depot      ..> DepotStatus
+Vehicle    ..> VehicleStatus
+Order      ..> OrderStatus
+RoutingPlan ..> PlanStatus
+Route      ..> RouteStatus
+Route      ..> ExecutionPhase
+RouteStop  ..> StopStatus
+
+IGeolocatable ..> Coordinate
+
+@enduml

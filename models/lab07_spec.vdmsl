@@ -1,0 +1,207 @@
+types
+  RouteId :: value : token;
+  DriverId :: value : token;
+  VehicleId :: value : token;
+  StopId :: value : token;
+  DeliveryDate :: value : token;
+
+  RouteStatus = <Draft> | <Assigned> | <InProgress>
+              | <Suspended> | <Completed>;
+
+  ExecutionPhase = <Loading> | <InTransit> | <AtStop> | <Returning>;
+
+  VehicleStatus = <Active> | <InRepair> | <Decommissioned>;
+
+  Reply = <Success> | <UnknownRoute> | <InvalidState>
+        | <UnknownDriver> | <UnknownVehicle>
+        | <NoShift> | <InactiveVehicle>;
+
+values
+  MIN_STOPS : nat1 = 1;
+
+  WITH_PHASE : set of RouteStatus =
+    {<InProgress>, <Suspended>, <Completed>};
+
+types
+  StopList = seq of StopId
+  inv ss == card (elems ss) = len ss;
+
+  RouteStops = StopList
+  inv ss == len ss >= MIN_STOPS;
+
+  AssignmentView ::
+    status   : RouteStatus
+    drivers  : set of DriverId
+    vehicles : set of VehicleId;
+
+state AssignmentSystem of
+  drivers         : set of DriverId
+  vehicleStatus   : map VehicleId to VehicleStatus
+  workDays        : map DriverId to set of DeliveryDate
+  routeStatus     : map RouteId to RouteStatus
+  routeDate       : map RouteId to DeliveryDate
+  routeStops      : map RouteId to RouteStops
+  assignedDriver  : map RouteId to DriverId
+  assignedVehicle : map RouteId to VehicleId
+  phase           : map RouteId to ExecutionPhase
+inv s ==
+  dom s.workDays = s.drivers
+  and dom s.routeDate = dom s.routeStatus
+  and dom s.routeStops = dom s.routeStatus
+  and dom s.assignedDriver = dom s.assignedVehicle
+  and dom s.assignedDriver =
+    {r | r in set dom s.routeStatus & s.routeStatus(r) <> <Draft>}
+  and rng s.assignedDriver subset s.drivers
+  and rng s.assignedVehicle subset dom s.vehicleStatus
+  and (forall r1, r2 in set dom s.routeStatus &
+    r1 <> r2 =>
+      elems s.routeStops(r1) inter elems s.routeStops(r2) = {})
+  and dom s.phase =
+    {r | r in set dom s.routeStatus &
+      s.routeStatus(r) in set WITH_PHASE}
+  and (forall r in set dom s.routeStatus &
+    s.routeStatus(r) = <Suspended> =>
+      s.phase(r) in set {<InTransit>, <Returning>})
+  and (forall r in set dom s.routeStatus &
+    s.routeStatus(r) = <Completed> => s.phase(r) = <Returning>)
+init s ==
+  dom s.workDays = s.drivers
+  and s.routeStatus = {|->}
+  and s.routeDate = {|->}
+  and s.routeStops = {|->}
+  and s.assignedDriver = {|->}
+  and s.assignedVehicle = {|->}
+  and s.phase = {|->}
+end
+
+functions
+  EligibleDrivers :
+    DeliveryDate * set of DriverId *
+    map DriverId to set of DeliveryDate -> set of DriverId
+  EligibleDrivers(day, knownDrivers, calendar) ==
+    {d | d in set knownDrivers & day in set calendar(d)}
+  pre dom calendar = knownDrivers;
+
+functions
+  ChooseDriver(
+    day : DeliveryDate,
+    knownDrivers : set of DriverId,
+    calendar : map DriverId to set of DeliveryDate
+  ) candidate : DriverId
+  pre dom calendar = knownDrivers
+      and EligibleDrivers(day, knownDrivers, calendar) <> {}
+  post candidate in set EligibleDrivers(day, knownDrivers, calendar);
+
+operations
+  AcceptDraftRoute(r : RouteId, day : DeliveryDate, stops : RouteStops)
+  ext wr routeStatus : map RouteId to RouteStatus
+      wr routeDate   : map RouteId to DeliveryDate
+      wr routeStops  : map RouteId to RouteStops
+  pre r not in set dom routeStatus
+      and (forall other in set dom routeStops &
+        elems stops inter elems routeStops(other) = {})
+  post routeStatus = routeStatus~ ++ {r |-> <Draft>}
+       and routeDate = routeDate~ ++ {r |-> day}
+       and routeStops = routeStops~ ++ {r |-> stops};
+
+operations
+  AssignRoute(r : RouteId, d : DriverId, v : VehicleId)
+  ext rd drivers         : set of DriverId
+      rd vehicleStatus   : map VehicleId to VehicleStatus
+      rd workDays        : map DriverId to set of DeliveryDate
+      rd routeDate       : map RouteId to DeliveryDate
+      wr routeStatus     : map RouteId to RouteStatus
+      wr assignedDriver  : map RouteId to DriverId
+      wr assignedVehicle : map RouteId to VehicleId
+  pre r in set dom routeStatus
+      and routeStatus(r) = <Draft>
+      and d in set EligibleDrivers(routeDate(r), drivers, workDays)
+      and v in set dom vehicleStatus
+      and vehicleStatus(v) = <Active>
+  post routeStatus = routeStatus~ ++ {r |-> <Assigned>}
+       and assignedDriver = assignedDriver~ ++ {r |-> d}
+       and assignedVehicle = assignedVehicle~ ++ {r |-> v};
+
+operations
+  UnassignRoute(r : RouteId)
+  ext wr routeStatus     : map RouteId to RouteStatus
+      wr assignedDriver  : map RouteId to DriverId
+      wr assignedVehicle : map RouteId to VehicleId
+  pre r in set dom routeStatus
+      and routeStatus(r) = <Assigned>
+  post routeStatus = routeStatus~ ++ {r |-> <Draft>}
+       and assignedDriver = {r} <-: assignedDriver~
+       and assignedVehicle = {r} <-: assignedVehicle~;
+
+operations
+  StartRoute(r : RouteId)
+  ext wr routeStatus : map RouteId to RouteStatus
+      wr phase       : map RouteId to ExecutionPhase
+  pre r in set dom routeStatus
+      and routeStatus(r) = <Assigned>
+  post routeStatus = routeStatus~ ++ {r |-> <InProgress>}
+       and phase = phase~ ++ {r |-> <Loading>};
+
+operations
+  EditStops(r : RouteId, newStops : StopList)
+  ext wr routeStatus : map RouteId to RouteStatus
+      wr routeDate   : map RouteId to DeliveryDate
+      wr routeStops  : map RouteId to RouteStops
+  pre r in set dom routeStatus
+      and routeStatus(r) = <Draft>
+      and (forall other in set (dom routeStops \ {r}) &
+        elems newStops inter elems routeStops(other) = {})
+      and (len newStops >= MIN_STOPS
+           or (newStops = [] and len routeStops(r) = 1))
+  post
+    if newStops = [] then
+      routeStatus = {r} <-: routeStatus~
+      and routeDate = {r} <-: routeDate~
+      and routeStops = {r} <-: routeStops~
+    else
+      routeStatus = routeStatus~
+      and routeDate = routeDate~
+      and routeStops = routeStops~ ++ {r |-> newStops};
+
+operations
+  GetAssignment(r : RouteId) view : AssignmentView
+  ext rd routeStatus     : map RouteId to RouteStatus
+      rd assignedDriver  : map RouteId to DriverId
+      rd assignedVehicle : map RouteId to VehicleId
+  pre r in set dom routeStatus
+  post view = mk_AssignmentView(
+    routeStatus(r),
+    (if r in set dom assignedDriver then {assignedDriver(r)} else {}),
+    (if r in set dom assignedVehicle then {assignedVehicle(r)} else {})
+  );
+
+operations
+  AssignRouteTotal(r : RouteId, d : DriverId, v : VehicleId) reply : Reply
+  ext rd drivers         : set of DriverId
+      rd vehicleStatus   : map VehicleId to VehicleStatus
+      rd workDays        : map DriverId to set of DeliveryDate
+      rd routeDate       : map RouteId to DeliveryDate
+      wr routeStatus     : map RouteId to RouteStatus
+      wr assignedDriver  : map RouteId to DriverId
+      wr assignedVehicle : map RouteId to VehicleId
+  pre true
+  post
+    let expected =
+      if r not in set dom routeStatus~ then <UnknownRoute>
+      elseif routeStatus~(r) <> <Draft> then <InvalidState>
+      elseif d not in set drivers then <UnknownDriver>
+      elseif v not in set dom vehicleStatus then <UnknownVehicle>
+      elseif routeDate(r) not in set workDays(d) then <NoShift>
+      elseif vehicleStatus(v) <> <Active> then <InactiveVehicle>
+      else <Success>
+    in
+      reply = expected
+      and
+      (if expected = <Success> then
+         routeStatus = routeStatus~ ++ {r |-> <Assigned>}
+         and assignedDriver = assignedDriver~ ++ {r |-> d}
+         and assignedVehicle = assignedVehicle~ ++ {r |-> v}
+       else
+         routeStatus = routeStatus~
+         and assignedDriver = assignedDriver~
+         and assignedVehicle = assignedVehicle~);

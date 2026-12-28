@@ -1,0 +1,13 @@
+.reports .bar {flex-wrap:wrap;gap:12px}
+.reports p,.reports small {color:#496565}
+.kpis {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}
+.kpis button,.kpis>div {padding:16px;text-align:left;border-radius:12px;color:#133e41;background:#edf5f2;font-size:14px}
+.kpis button[aria-pressed=true] {background:#103e42;color:white}
+.kpis span {display:block;font-size:21px;font-weight:650;letter-spacing:-.04em;margin:5px 0}
+.kpis select {width:100%}
+.lineItem {padding:10px 0;border-top:1px solid #dae6e4}
+.lineItem a {float:right}
+.dayRow {margin-bottom:14px;font-size:14px;position:relative}
+.dayRow div {height:10px;border-radius:5px;background:#dde8e6;overflow:hidden;margin-top:4px}
+.dayRow b,.dayRow em {display:block;float:left;height:10px;background:#08665d}
+.dayRow em {background:#d17b32}

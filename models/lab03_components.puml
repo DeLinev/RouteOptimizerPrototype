@@ -1,0 +1,115 @@
+@startuml RouteOptimizer_ComponentDiagram
+
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam component {
+  BackgroundColor #70C5F5
+  BorderColor #000000
+  ArrowColor #333333
+}
+skinparam component<<external>> {
+  BackgroundColor #E6E6E6
+  BorderColor #000000
+}
+skinparam interface {
+  BackgroundColor #70C5F5
+  BorderColor #000000
+}
+
+component "Клієнтський\nзастосунок" as Client
+component "API-шлюз" as API
+component "Модуль компанії\nта персоналу" as Staff
+component "Модуль автопарку\nта депо" as Fleet
+component "Модуль замовлень" as Orders
+component "Планування" as Planning
+component "Маршрути" as Routes
+component "Модуль оптимізації\nмаршрутів" as Optimizer
+component "Модуль виконання\nта моніторингу" as Execution
+component "Модуль звітності" as Reports
+component "Сховище даних" as DB
+
+component "Сервіс геокодування" as GeoSvc <<external>>
+component "Сервіс маршрутизації" as RoutingSvc <<external>>
+component "Сервіс сповіщень" as NotifySvc <<external>>
+component "Навігаційний додаток" as NavApp <<external>>
+
+interface "IApi" as IApi
+interface "IAccounts" as IAccounts
+interface "IShifts" as IShifts
+interface "IAuditLog" as IAuditLog
+interface "IFleet" as IFleet
+interface "IOrders" as IOrders
+interface "IPlanning" as IPlanning
+interface "IRoutes" as IRoutes
+interface "IOptimization" as IOptimization
+interface "IExecution" as IExecution
+interface "IReports" as IReports
+interface "IPersistence" as IPersistence
+
+interface "INavigationService" as INavigationService
+interface "INotificationService" as INotificationService
+interface "IGeocodingService" as IGeocodingService
+interface "IRoutingService" as IRoutingService
+
+IApi -- API
+IAccounts -- Staff
+IShifts -- Staff
+IAuditLog -- Staff
+IFleet -- Fleet
+IOrders -- Orders
+IPlanning -- Planning
+IRoutes -- Routes
+IOptimization -- Optimizer
+IExecution -- Execution
+IReports -- Reports
+IPersistence -- DB
+
+INavigationService -- NavApp
+INotificationService -- NotifySvc
+IGeocodingService -- GeoSvc
+IRoutingService -- RoutingSvc
+
+Client --( IApi
+Client --( INavigationService
+
+API --( IAccounts
+API --( IShifts
+API --( IAuditLog
+API --( IFleet
+API --( IOrders
+API --( IPlanning
+API --( IRoutes
+API --( IExecution
+API --( IReports
+
+Planning --( IOrders
+Planning --( IFleet
+Planning --( IShifts
+Planning --( IOptimization
+Planning --( IRoutingService
+Planning --( IRoutes
+Planning --( IPersistence
+
+Routes --( IShifts
+Routes --( IFleet
+Routes --( INotificationService
+Routes --( IPersistence
+
+Execution --( IRoutes
+Execution --( IOrders
+Execution --( IPersistence
+
+Reports --( IRoutes
+Reports --( IExecution
+Reports --( IPersistence
+
+Staff --( INotificationService
+Staff --( IPersistence
+
+Fleet --( IGeocodingService
+Fleet --( IPersistence
+
+Orders --( IGeocodingService
+Orders --( IPersistence
+
+@enduml

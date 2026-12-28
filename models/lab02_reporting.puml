@@ -1,0 +1,18 @@
+@startuml Reporting_Classes
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+package "Reporting" {
+  class ReportGenerator {
+    -availableTemplates: List<String>
+    -maxPeriodDays: int
+    -exportFormat: String
+    +getAvailableTemplates(): List<String>
+    +generate(parameters: ReportParameters): ReportDTO
+  }
+}
+
+class RoutingPlan
+
+ReportGenerator "1" --> "0..*" RoutingPlan : analyzes
+@enduml

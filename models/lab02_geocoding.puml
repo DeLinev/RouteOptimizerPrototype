@@ -1,0 +1,38 @@
+@startuml Geocoding_Classes
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+package "Geocoding" {
+  class Coordinate {
+    -latitude: double
+    -longitude: double
+    -normalizedAddress: String
+    +distanceTo(other: Coordinate): double
+    +isValid(): boolean
+  }
+  interface IGeolocatable {
+    +getAddress(): String
+    +geocodeAddress(): Coordinate
+  }
+  interface IGeocodingService {
+    +geocode(address: String): List<Coordinate>
+    +reverseGeocode(coordinate: Coordinate): String
+  }
+  class ExternalGeocodingAdapter {
+    -apiKey: String
+    -baseUrl: String
+    -timeoutMs: int
+    +geocode(address: String): List<Coordinate>
+    +reverseGeocode(coordinate: Coordinate): String
+  }
+}
+
+class Order
+class Depot
+
+IGeocodingService <|.. ExternalGeocodingAdapter
+IGeocodingService "1" --> "0..*" Coordinate : resolves
+IGeolocatable <|.. Order
+IGeolocatable <|.. Depot
+IGeolocatable ..> Coordinate
+@enduml

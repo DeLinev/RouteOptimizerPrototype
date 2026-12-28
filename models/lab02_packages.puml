@@ -1,0 +1,26 @@
+@startuml Delivery_Class_Packages
+skinparam shadowing false
+skinparam packageStyle folder
+package "Organization" as Org {}
+package "Fleet" as Fleet {}
+package "Orders" as Orders {}
+package "Geocoding" as Geo {}
+package "Planning" as Plan {}
+package "Routes" as Routes {}
+package "Communication" as Comm {}
+package "Reporting" as Reports {}
+
+Reports ..> Plan
+Comm ..> Routes
+Comm ..> Geo
+Plan ..> Org
+Plan ..> Fleet
+Plan ..> Orders
+Plan ..> Routes
+Routes ..> Orders
+Routes ..> Fleet
+Org ..> Fleet
+Org ..> Orders
+Fleet ..> Geo
+Orders ..> Geo
+@enduml

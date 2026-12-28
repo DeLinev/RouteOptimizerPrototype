@@ -1,0 +1,118 @@
+* { box-sizing: border-box }
+body { margin: 0; font: 16px/1.5 Inter, system-ui, sans-serif; color: #152f34; background: #f3f6f5 }
+header, main { width: min(94%, 980px); margin: auto }
+header, header strong, nav { display: flex; align-items: center }
+header { justify-content: space-between; padding: 26px 0 }
+header strong { font-size: 24px; gap: 10px; letter-spacing: -.04em }
+header span { background: #103e42; color: #bbf279; border-radius: 10px; padding: 0 9px }
+i { display: inline-block; background: #288267; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px }
+main { display: grid; grid-template-columns: 46% 54%; background: white; margin: 4vh auto 32px; border-radius: 24px; overflow: hidden; box-shadow: 0 14px 55px #1b434410 }
+aside { background: #103e42; color: white; position: relative; min-height: 565px; overflow: hidden }
+aside div { position: relative; padding: 48px 38px; overflow-wrap: anywhere }
+aside svg { width: 100%; position: absolute; bottom: 0; left: 0 }
+h1 { font-size: clamp(34px,4vw,48px); letter-spacing: -.045em; line-height: 1.1; margin: 0 }
+aside p { color: #c3dcd7 }
+section { align-self: center; padding: clamp(26px,4.5vw,60px); min-width: 0 }
+h2 { font-size: 29px; letter-spacing: -.04em; margin: 0 0 24px }
+details { font-size: 14px; margin-bottom: 18px; overflow-wrap: anywhere }
+summary { color: #08665d; cursor: pointer; font-weight: 600 }
+fieldset, .coords { display: grid; gap: 17px; border: 0; padding: 0; margin: 0; min-width: 0 }
+.coords { grid-template-columns: repeat(2,minmax(0,1fr)) }
+label, button { font-size: 14px; font-weight: 600 }
+input { display: block; margin-top: 6px; width: 100%; padding: 12px; font: inherit; font-size: 16px; font-weight: 400; border: 1px solid #bdcecb; border-radius: 9px }
+:focus-visible { outline: 3px solid #41a78e; outline-offset: 2px }
+button { font-family: inherit; border: none; border-radius: 9px; background: #08665d; color: white; min-height: 44px; padding: 10px 12px; cursor: pointer }
+button:hover { filter: brightness(.9) }
+button:disabled { opacity: .65 }
+fieldset button { margin-top: 5px; font-size: 16px }
+nav { justify-content: center; gap: 14px; margin-top: 9px }
+nav button { background: transparent; color: #08665d }
+nav button:hover { text-decoration: underline }
+.identity { color: #526c6a; overflow-wrap: anywhere }
+[role=alert] { color: #a13225 }
+[role=status] { color: #11604f }
+@media (max-width: 760px) {
+  header { padding: 16px 4px }
+  main { display: block; margin-top: 0 }
+  aside { min-height: 0 }
+  aside div { padding: 22px }
+  aside svg { width: 41%; left: auto; right: 0; bottom: -12% }
+  aside p { display: none }
+  h1 { font-size: 25px }
+  h2 { font-size: 24px }
+  section { padding: 22px }
+}
+
+header, .tabs, .bar, article, .actions { flex-wrap: wrap; gap: 10px }
+a { color: #08665d; font-weight: 600; font-size: 14px; text-underline-offset: 3px }
+.tabs a { padding: 9px 12px; border-radius: 10px; text-decoration: none }
+.tabs a:hover, button.sub { background: #e6f2ee; color: #126056 }
+.tabs a[aria-current] { background: #103e42; color: white }
+.workspace { display: block; margin-top: 0; overflow-wrap: anywhere }
+.sheet { max-width: 570px; margin: auto }
+.bar, article, .actions { display: flex; align-items: center }
+.bar, article { justify-content: space-between; padding: 18px 0 }
+.bar h2 { margin: 0 }
+article { border-top: 1px solid #dae5e2; margin-top: 12px }
+article small, .workspace small { color: #526c6a }
+article > div { min-width: 0 }
+button.danger { color: #9b342b; background: #fff2f0 }
+select { background: white; width: 100%; margin-top: 6px; padding: 12px; font: 16px system-ui; border: 1px solid #bdcecb; border-radius: 9px }
+input:read-only { background: #f5f8f7 }
+@media(max-width:760px) { .tabs { justify-content: start; gap: 3px } .tabs a { padding: 8px } }
+
+.address { display: grid; gap: 8px; min-width: 0 }
+.map { position: relative; background: #e9f1eb; border-radius: 12px; overflow: hidden }
+.map svg { display: block; width: 100%; touch-action: none; cursor: crosshair; user-select: none }
+.map > div { position: absolute; top: 8px; right: 8px; display: grid; gap: 3px }
+.map button { background: white; color: #103e42; width: 36px; min-height: 36px; padding: 0; margin: 0 }
+.day { display: block; padding: 6px 0; margin: 0 }
+.day .bar { padding: 4px 0 }
+.bar input { width: auto; margin: 0 }
+.workspace form { margin-top: 22px }
+
+.problem { color: #a13225 }
+.workspace label, .workspace select, .workspace input { min-width: 0; max-width: 100% }
+@media(max-width:600px){ .workspace > .coords, .workspace > fieldset > .coords { grid-template-columns: 1fr } }
+
+.grid-scroll { overflow-x: auto; min-width: 0 }
+.loads { border-collapse: collapse; width: 100%; text-align: left; font-size: 14px; min-width: 580px }
+.loads td, .loads th { padding: 12px 8px; border-bottom: 1px solid #dbe5e1 }
+.loads thead, .original { background: #f0f6f4 }
+.loads td:nth-child(n+3) { white-space: nowrap }
+.loads input { width: 19px; height: 19px; margin: 0; accent-color: #08665d }
+.loads label, .loads input { cursor: pointer }
+.loads tr:has(td input:checked) { background: #f4faed }
+.capacity, .original { border-radius: 12px; padding: 18px }
+.capacity { background: #103e42; color: white; line-height: 1.8 }
+.capacity .problem { margin-bottom: 0; color: #ffda92 }
+.pairing { align-items: center; border-bottom: 1px solid #dbe5e1; padding-bottom: 12px }
+
+.trips { width: 100%; display: block; background: #e9f1eb; border-radius: 15px }
+.workspace .bar select { width: auto }
+.trip, .workspace details.original { margin: 20px 0; padding: 18px; border: 1px solid #dbe5e1; border-radius: 14px }
+.trip h3 { margin-top: 0 }
+.leg { padding: 14px 0; border-top: 1px solid #dbe5e1 }
+
+.movable { cursor: grab }
+.movable:active { cursor: grabbing }
+.leg .actions { margin-top: 10px }
+.leg .actions select, .leg .actions input { width: auto; margin: 0 }
+form.original { margin-bottom: 14px }
+.trip-feedback { position: sticky; top: 0; z-index: 2; background: white }
+.trip-feedback p { padding: 12px; background: #eff7ee; border-radius: 8px }
+.trip-feedback [role=alert] { background: #fff2f0 }
+
+.workday { overflow-wrap: anywhere; line-height: 1.5 }
+.workday fieldset, .workday form { min-width: 0 }
+.workday button { min-height: 46px; width: 100% }
+.workday a, .trip a { color: #056259 }
+.destination a { display: inline-block; padding: 10px 0 }
+.destination details { font-size: .9rem }
+.original input[type=checkbox] { display: inline-block; width: 20px; height: 20px; vertical-align: middle; margin: 6px; accent-color: #08665d }
+@media(max-width:600px){ .original .coords { grid-template-columns: 1fr } .trip.workday { padding: 12px } }
+
+.queue:not(:empty) { margin: 0 auto 12px; padding: 14px 20px; border-radius: 12px; width: min(94%,980px); background: #fff5d9; color: #513815 }
+.queue button { margin: 8px 0 }
+.monitor { padding: 12px 0; display: grid; gap: 6px }
+.risk { color: #a33620 }

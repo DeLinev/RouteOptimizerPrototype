@@ -1,0 +1,46 @@
+@startuml Orders_Classes
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+package "Orders" {
+  class Order {
+    -orderId: int
+    -customerName: String
+    -customerPhone: String
+    -deliveryAddress: String
+    -weightKg: double
+    -volumeM3: double
+    -timeWindowStart: DateTime
+    -timeWindowEnd: DateTime
+    -serviceDurationMin: int
+    -status: OrderStatus
+    -deliveryDate: Date
+    +updateDetails(customerName: String, address: String): void
+    +cancel(): void
+    +reschedule(newDate: Date): void
+  }
+  class OrderImporter {
+    -supportedFormats: List<String>
+    -columnMapping: Map<String, String>
+    -failedRows: List<String>
+    +suggestColumnMapping(file: File): Map<String, String>
+    +importFromFile(file: File, deliveryDate: Date): List<Order>
+    +getFailedRows(): List<String>
+  }
+  enum OrderStatus {
+    UNASSIGNED
+    ASSIGNED
+    IN_PROGRESS
+    DELIVERED
+    FAILED
+    CANCELLED
+    NEEDS_GEOCODING
+  }
+}
+
+class Coordinate
+
+OrderImporter "1" --> "0..*" Order : creates
+Order "0..*" --> "0..1" Coordinate : located at
+Order ..> OrderStatus
+@enduml

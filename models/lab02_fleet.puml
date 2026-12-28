@@ -1,0 +1,48 @@
+@startuml Fleet_Classes
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+package "Fleet" {
+  class Depot {
+    -depotId: int
+    -name: String
+    -address: String
+    -workingHours: String
+    -contactInfo: String
+    -status: DepotStatus
+    +updateDetails(name: String, address: String): void
+    +updateDetails(name: String, address: String, location: Coordinate): void
+    +getActiveVehicles(): List<Vehicle>
+  }
+  class Vehicle {
+    -vehicleId: int
+    -licensePlate: String
+    -make: String
+    -model: String
+    -maxPayloadKg: double
+    -maxVolumeM3: double
+    -category: String
+    -status: VehicleStatus
+    +updateCharacteristics(payload: double, volume: double): void
+    +changeStatus(status: VehicleStatus): void
+    +isAvailable(): boolean
+    +getTotalCapacity(): String
+  }
+  enum DepotStatus {
+    ACTIVE
+    INACTIVE
+  }
+  enum VehicleStatus {
+    ACTIVE
+    IN_REPAIR
+    DECOMMISSIONED
+  }
+}
+
+class Coordinate
+
+Depot "1" o-- "0..*" Vehicle : houses
+Depot "0..*" --> "1" Coordinate : located at
+Depot ..> DepotStatus
+Vehicle ..> VehicleStatus
+@enduml

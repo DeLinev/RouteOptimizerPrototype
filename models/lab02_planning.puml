@@ -1,0 +1,70 @@
+@startuml Planning_Classes
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+package "Planning" {
+  class RoutingPlan {
+    -planId: int
+    -deliveryDate: Date
+    -status: PlanStatus
+    -createdAt: DateTime
+    -/totalOrders: int
+    -/totalVehicles: int
+    +addOrder(order: Order): void
+    +removeOrder(order: Order): void
+    +addVehicleDriverPair(vehicle: Vehicle, driver: Driver): void
+    +getUnassignedOrders(): List<Order>
+    +removeRoute(route: Route): void
+    +onRouteStatusChanged(route: Route): void
+    +getProgress(): double
+  }
+  class DistanceMatrix {
+    -matrixId: int
+    -calculatedAt: DateTime
+    -points: List<Coordinate>
+    -distances: double[][]
+    -travelTimes: int[][]
+    +getDistance(fromIndex: int, toIndex: int): double
+    +getTravelTime(fromIndex: int, toIndex: int): int
+    +getSize(): int
+  }
+  class RouteOptimizer {
+    -maxIterations: int
+    -timeoutSeconds: int
+    -algorithm: String
+    +optimize(plan: RoutingPlan, matrix: DistanceMatrix): List<Route>
+    +validateConstraints(route: Route): List<String>
+  }
+  interface IRoutingService {
+    +getDistanceMatrix(coordinates: List<Coordinate>): DistanceMatrix
+    +estimateTravelTime(from: Coordinate, to: Coordinate): int
+  }
+  class ExternalRoutingAdapter {
+    -apiKey: String
+    -baseUrl: String
+    -timeoutMs: int
+    +getDistanceMatrix(coordinates: List<Coordinate>): DistanceMatrix
+    +estimateTravelTime(from: Coordinate, to: Coordinate): int
+  }
+  enum PlanStatus {
+    DRAFT
+    OPTIMIZED
+    ASSIGNED
+    IN_PROGRESS
+    COMPLETED
+  }
+}
+
+class Route
+
+RoutingPlan "1" --> "0..1" DistanceMatrix : computed for
+RoutingPlan "1" *-- "0..*" Route : consists of
+RouteOptimizer "1" --> "0..*" RoutingPlan : optimizes
+RouteOptimizer "1" --> "0..*" DistanceMatrix : uses
+RouteOptimizer ..> Route : creates and validates
+IRoutingService "1" --> "0..*" DistanceMatrix : produces
+IRoutingService <|.. ExternalRoutingAdapter
+RoutingPlan ..> PlanStatus
+
+ExternalRoutingAdapter -[hidden]down-> RouteOptimizer
+@enduml

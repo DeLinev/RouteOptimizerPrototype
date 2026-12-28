@@ -1,0 +1,30 @@
+import { test,expect } from '@playwright/test'
+import { prepare } from './routing'
+
+if (process.env.EXPECT_MATRIX_ERROR) test('UC15. Помилка матриці завершує запуск до розподілу',async({request})=>{
+  const {url}=await prepare(request,[4])
+  const response=await request.post(url+'/calculate',{data:{version:1}})
+  expect(response.status()).toBe(409)
+  expect(await response.json()).toContain(process.env.EXPECT_MATRIX_ERROR)
+  const details=await (await request.get(url)).json()
+  expect(details.job.error).toBeTruthy()
+  expect(details.calculation).toBeNull()
+  expect(details.plan.status).toBe('Draft')
+})
+else test('UC14, UC15, С-01. Матриця, чернетка, карта й повторне відкриття',async({page})=>{
+  const {url,id}=await prepare(page.request,[4,3])
+  await page.goto('/#plans/'+id)
+  await page.getByRole('button',{name:'Розрахувати рейси'}).click()
+  await expect(page.locator('.trips')).toBeVisible()
+  await expect(page.locator('.trip')).toContainText('Повернення в депо')
+  await page.reload()
+  await expect(page.locator('.capacity')).toContainText('Оптимізовано')
+  const {calculation:c,plan,job}=await (await page.request.get(url)).json()
+  expect(job.finished).toBeTruthy()
+  expect(plan.status).toBe('Optimized')
+  expect(c.routes[0].status).toBe('Draft')
+  expect(c.matrix.points).toHaveLength(3)
+  expect(c.routes[0].stops).toHaveLength(2)
+  expect(c.routes[0].stops[0].wait).toBeGreaterThan(0)
+  expect((await page.request.post(url+'/calculate',{data:{version:1}})).status()).toBe(409)
+})

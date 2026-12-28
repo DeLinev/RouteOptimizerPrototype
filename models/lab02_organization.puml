@@ -1,0 +1,109 @@
+@startuml Organization_Classes
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+package "Organization" {
+  class Company {
+    -companyId: int
+    -name: String
+    -contactInfo: String
+    -defaultWorkingHours: String
+    -registrationDate: DateTime
+    +{static} register(name: String, contactInfo: String, adminName: String, adminEmail: String, depotAddress: String, depotLocation: Coordinate): Company
+    +updateCompanyData(name: String, contactInfo: String): void
+    +getEmployees(): List<User>
+    +getDepots(): List<Depot>
+    +addEmployee(fullName: String, email: String, role: UserRole): User
+    +addVehicle(licensePlate: String, maxPayloadKg: double, maxVolumeM3: double): Vehicle
+    +addDepot(name: String, address: String, location: Coordinate): Depot
+    +getAuditLog(filter: AuditFilter): List<AuditLogEntry>
+  }
+  abstract class User {
+    #userId: int
+    #fullName: String
+    #email: String
+    #phone: String
+    #passwordHash: String
+    #status: UserStatus
+    #role: UserRole
+    #interfaceLanguage: String
+    #activationToken: String [0..1]
+    #activationTokenExpiresAt: DateTime
+    +login(email: String, password: String): boolean
+    +updateProfile(fullName: String, email: String): void
+    +activate(token: String, newPassword: String): boolean
+    +deactivate(): void
+  }
+  class CompanyAdmin {
+    -position: String
+    -appointedAt: Date
+    -isOwner: boolean
+    +updatePosition(position: String): void
+    +transferOwnership(newOwner: CompanyAdmin): void
+  }
+  class Dispatcher {
+    -workPhone: String
+    -defaultMapView: String
+    -/activePlanCount: int
+    +getActivePlans(): List<RoutingPlan>
+    +getAssignedDepots(): List<Depot>
+    +setDefaultMapView(view: String): void
+  }
+  class Driver {
+    -licenseNumber: String
+    -licenseCategory: String
+    -isOnShift: boolean
+    +getAssignedRoute(date: Date): Route
+    +startShift(): void
+    +endShift(): void
+    +addShift(schedule: ShiftSchedule): void
+    +removeShift(schedule: ShiftSchedule): void
+  }
+  class ShiftSchedule {
+    -scheduleId: int
+    -workDate: Date
+    -startTime: DateTime
+    -endTime: DateTime
+    -isWorkDay: boolean
+    -breakDurationMin: int
+    +getDurationHours(): double
+    +hasConflictWith(other: ShiftSchedule): boolean
+    +isDriverAvailable(dateTime: DateTime): boolean
+  }
+  class AuditLogEntry {
+    -entryId: int
+    -timestamp: DateTime
+    -userId: int
+    -userName: String
+    -userRole: UserRole
+    -ipAddress: String
+    -actionDescription: String
+    -entityType: String
+    -entityId: int
+    +formatForDisplay(): String
+    +matchesFilter(filter: AuditFilter): boolean
+  }
+  enum UserStatus {
+    ACTIVE
+    PENDING_ACTIVATION
+    DEACTIVATED
+  }
+  enum UserRole {
+    ADMIN
+    DISPATCHER
+    DRIVER
+  }
+}
+
+Company "1" *-- "1..*" User : employs
+Company "1" *-- "0..*" AuditLogEntry : logs
+User <|-- CompanyAdmin
+User <|-- Dispatcher
+User <|-- Driver
+Driver "1" *-- "0..*" ShiftSchedule : has
+User ..> UserStatus
+User ..> UserRole
+
+UserStatus -[hidden]down-> Driver
+UserRole -[hidden]down-> Dispatcher
+@enduml

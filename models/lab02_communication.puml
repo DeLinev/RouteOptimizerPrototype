@@ -1,0 +1,41 @@
+@startuml Communication_Classes
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+package "Communication" {
+  interface INotificationService {
+    +sendInvitation(email: String, activationLink: String): boolean
+    +notifyDriverAssignment(driver: Driver, route: Route): boolean
+    +getDeliveryStatus(notificationId: String): String
+  }
+  class ExternalNotificationAdapter {
+    -smtpServer: String
+    -senderEmail: String
+    -apiKey: String
+    +sendInvitation(email: String, activationLink: String): boolean
+    +notifyDriverAssignment(driver: Driver, route: Route): boolean
+    +getDeliveryStatus(notificationId: String): String
+  }
+  interface INavigationService {
+    +openInNavigator(coordinate: Coordinate): void
+    +buildRoute(waypoints: List<Coordinate>): void
+  }
+  class NavigationAppAdapter {
+    -appScheme: String
+    -platform: String
+    -defaultApp: String
+    +openInNavigator(coordinate: Coordinate): void
+    +buildRoute(waypoints: List<Coordinate>): void
+  }
+}
+
+class Driver
+class Coordinate
+
+INotificationService <|.. ExternalNotificationAdapter
+INavigationService <|.. NavigationAppAdapter
+INotificationService "1" --> "0..*" Driver : notifies assignment
+INavigationService "1" --> "0..*" Coordinate : navigates to
+
+INotificationService -[hidden]down-> INavigationService
+@enduml

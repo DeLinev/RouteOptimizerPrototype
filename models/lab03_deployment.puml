@@ -1,0 +1,86 @@
+@startuml RouteOptimizer_DeploymentDiagram
+
+skinparam shadowing false
+skinparam node {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+skinparam artifact {
+  BackgroundColor #8dd5ff
+  BorderColor #000000
+}
+skinparam cloud {
+  BackgroundColor #E6E6E6
+  BorderColor #000000
+}
+skinparam ArrowColor #333333
+skinparam nodesep 10
+skinparam ranksep 15
+
+node "Робоче місце\nадміністратора/диспетчера" as PC <<device>> {
+  node "Веб-браузер" as PCBrowser <<execution environment>> #E8F4FD {
+    artifact "Вебклієнт (React + TypeScript)" as SpaPC
+  }
+}
+
+node "Смартфон водія" as Phone <<device>> {
+  node "Мобільний веб-браузер" as PhoneBrowser <<execution environment>> #E8F4FD {
+    artifact "Вебклієнт (React + TypeScript)" as SpaPhone
+  }
+  node "Навігаційний додаток" as NavApp <<execution environment>> #E6E6E6
+}
+
+node "GitLab CI/CD" as CI {
+  artifact "Конвеєр пілотного випуску\nЗбирання - тестування - розгортання" as Pipeline
+}
+
+node "VPS 1 – вебзастосунок і база даних" as AppVPS <<device>> {
+  node "Веб-сервер\n(Nginx)" as Web <<executionEnvironment>> {
+    artifact "dist/ (index.html, assets/*.js)" as SpaDist
+  }
+
+  node "Сервер бази даних\n(PostgreSQL)" as DBN <<executionEnvironment>> {
+    artifact "RouteOptimizerDb" as ArtDb
+  }
+
+  node "Сервер застосунку\n(.NET, ASP.NET Core, Kestrel)" as App <<executionEnvironment>> {
+    artifact "RouteOptimizer.Api.dll\nAPI, Persistence (EF Core + Npgsql)" as ArtApi
+    artifact "RouteOptimizer.dll\nStaff, Fleet, Orders, Planning, Routes,\nOptimization, Execution, Reports" as ArtDomain
+    ArtApi -[hidden]down-> ArtDomain
+  }
+}
+
+node "VPS 2 – картографічні сервіси" as MapVPS <<device>> {
+  node "Сервер маршрутизації\n(OSRM)" as RouteN <<executionEnvironment>> {
+    artifact "osrm-backend" as ArtOsrm
+    artifact "ukraine-latest.osrm\n(дані доріг OpenStreetMap)" as ArtOsrmData
+  }
+
+  node "Сервер геокодування\n(Nominatim)" as GeoN <<executionEnvironment>> {
+    artifact "nominatim" as ArtNom
+    artifact "nominatim-db\n(дані адрес OpenStreetMap)" as ArtNomDb
+  }
+}
+
+cloud "SMTP-провайдер" as Smtp
+
+Pipeline -[hidden]right-> SpaPC
+SpaPC -[hidden]right-> SpaPhone
+Web -[hidden]right-> DBN
+NavApp -[hidden]down-> Web
+ArtDomain -[hidden]down-> RouteN
+RouteN -[hidden]down-> GeoN
+ArtOsrm -[hidden]right-> Smtp
+
+Pipeline .down.> AppVPS : Оновити застосунок через Docker Compose\nі перевірити готовність API
+
+PCBrowser -down- Web : HTTPS / захищене з’єднання WebSocket
+PhoneBrowser -down- Web : HTTPS
+Web -down- App : HTTP / передавання запитів
+App -up- DBN : Протокол PostgreSQL\nпорт 5432, TLS
+App -down- RouteN : HTTP /table/v1/driving
+App -down- GeoN : HTTP /search
+App -down- Smtp : SMTP із переходом на TLS\nпорт 587
+PhoneBrowser -down- NavApp : Посилання з координатами
+
+@enduml

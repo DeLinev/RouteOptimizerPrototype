@@ -1,0 +1,55 @@
+@startuml StateDiagram
+
+hide empty description
+skinparam shadowing false
+skinparam state {
+  BackgroundColor #FDFDFD
+  BorderColor #444444
+  ArrowColor #555555
+}
+
+state "Чорновий (Draft)" as Draft
+Draft : I1 addStop(stop) / перерахувати час прибуття
+Draft : I2 removeStop(stop) [N > 1] / перерахувати час прибуття
+Draft : I3 reorderStops(newSequence) / перерахувати час прибуття
+note right of Draft
+  N – кількість зупинок до вилучення.
+  За N = 1 removeStop(stop) викликає
+  plan.removeRoute(this), далі – discard() (T14).
+end note
+
+state "Призначений (Assigned)" as Assigned
+Assigned : entry / заблокувати зміни, сповістити водія
+
+state "Призупинений (Suspended)" as Suspended
+Suspended : entry / зафіксувати час призупинення
+
+state "Завершений (Completed)" as Completed
+
+state "У виконанні (In Progress)" as InProgress {
+  state "На завантаженні (Loading)" as Loading
+  state "На шляху до зупинки (In Transit)" as InTransit
+  state "На зупинці (At Stop)" as AtStop
+  state "На шляху до депо (Returning)" as Returning
+
+  [*] --> Loading : T5
+  Loading --> InTransit : T6 departDepot()
+  InTransit --> AtStop : T7 arriveAtStop()
+  AtStop --> InTransit : T8 recordStopResult(result)\n[є ще зупинки, r ≥ 1]
+  AtStop --> Returning : T9 recordStopResult(result)\n[остання зупинка, r = 0]
+}
+
+[*] --> Draft : T1 optimize()
+Draft --> Assigned : T2 assign(driver, vehicle)\n[crewEligible ∧ loadFits ∧ timeFits]
+Assigned --> Draft : T3 unassign()
+Assigned --> InProgress : T4 start()
+
+InTransit --> Suspended : T10 suspend()
+Returning --> Suspended : T11 suspend()
+Suspended --> InProgress[H] : T12 resume()
+
+Returning --> Completed : T13 complete()
+
+Draft --> [*] : T14 discard()
+
+@enduml

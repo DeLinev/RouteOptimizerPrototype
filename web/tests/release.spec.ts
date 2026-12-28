@@ -1,0 +1,61 @@
+import {test,expect} from '@playwright/test'
+import {randomUUID} from 'node:crypto'
+import {office} from './dispatch'
+
+test('Випуск. Від виправленого рядка CSV до синхронізації, журналу й звіту',async({browser,page})=>{
+  test.setTimeout(90000)
+  const api=page.request
+  const {admin,password,logins,driverId,vehicleId,depotId}=await office(api)
+  const manager=await browser.newPage()
+  await manager.request.post('/api/login',{data:{email:admin,password}})
+  await page.goto('/#Замовлення')
+  await page.getByText('Імпорт із файлу').click()
+  await page.locator('[type=file]').setInputFiles('public/orders-mixed.csv')
+  await page.getByText('Перевірити рядки').click()
+  await page.getByText('Підтвердити імпорт').click()
+  await page.locator('article').filter({hasText:'Рядок 3'}).getByText('Виправити').click()
+  await page.locator('[name=address]').fill('Контрактова')
+  await page.getByRole('button',{name:/^Київ, Контрактова/}).click()
+  await page.getByText('Зберегти рядок').click()
+  await expect(page.getByText('Результат імпорту')).toBeVisible()
+  const rows=await (await api.get('/api/dispatcher/orders')).json()
+  const order=rows.find((r:{weight:number})=>r.weight===5)
+  const date=order.date
+  const shift={driverId,date,start:'08:00:00',end:'18:00:00',work:true,pause:30}
+  expect((await api.post('/api/dispatcher/shifts',{data:{shift,days:1}})).ok()).toBeTruthy()
+  const plan={date,depotId,pairs:[{driverId,vehicleId}],key:randomUUID(),orders:[order.id]}
+  const {id}=await (await api.post('/api/dispatcher/plans',{data:plan})).json()
+  const url='/api/dispatcher/plans/'+id
+  expect((await api.post(url+'/calculate',{data:{version:1}})).ok()).toBeTruthy()
+  const route=(await (await api.get(url)).json()).calculation.routes[0]
+  expect(route.stops[0].order.id).toBe(order.id)
+  const assign=await api.post(url+'/assign',{data:{version:2,items:[{routeId:route.id,driverId,vehicleId}]}})
+  expect((await assign.json()).outcomes[0].ok).toBe(true)
+  await page.goto('/#plans/'+id)
+  await expect(page.getByText('Оновлення підключено')).toBeVisible()
+  const mobile=await browser.newPage({viewport:{width:375,height:812}})
+  mobile.on('dialog',d=>d.accept())
+  await mobile.request.post('/api/login',{data:{email:logins[0],password}})
+  await expect.poll(async()=> (await (await mobile.request.get('/api/driver/inbox')).json()).length).toBe(1)
+  await mobile.goto('/#Мої рейси')
+  for(const name of ['Розпочати зміну','Розпочати рейс','Виїхати з депо','Прибув на зупинку'])
+    await mobile.getByRole('button',{name}).click()
+  const save=mobile.getByText('Зберегти результат',{exact:true})
+  await expect(save).toBeVisible()
+  await mobile.context().setOffline(true)
+  await save.click()
+  await expect(mobile.getByText('Черга доставки · 1')).toBeVisible()
+  await mobile.context().setOffline(false)
+  await expect(page.locator('.monitor')).toContainText('Опрацьовано 1 з 1',{timeout:15000})
+  await mobile.getByRole('button',{name:/Завершити рейс/}).click()
+  await mobile.getByText('Завершити зміну',{exact:true}).click()
+  await manager.goto('/#Журнал дій')
+  await manager.getByLabel('Номер об’єкта або ключ рейсу').fill(route.id)
+  await expect(manager.locator('.leg').filter({hasText:'Доставлено'})).toContainText(route.id)
+  await manager.goto('/#Аналітика')
+  await expect(manager.locator('.dayRow')).toContainText('1 / 1 / 1')
+  await manager.locator('summary').click()
+  await expect(manager.locator('.lineItem')).toContainText('#'+order.id)
+  await mobile.close()
+  await manager.close()
+})

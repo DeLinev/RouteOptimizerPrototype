@@ -1,0 +1,28 @@
+@startuml
+!include <C4/C4_Context>
+title Система планування маршрутів доставки з часовими вікнами — контекст
+LAYOUT_TOP_DOWN()
+skinparam shadowing false
+
+Person(guest, "Гість")
+Person(admin, "Адміністратор компанії")
+Person(dispatcher, "Диспетчер")
+Person(driver, "Водій")
+
+System(system, "Система планування маршрутів доставки", "Планування й виконання рейсів у межах кожної компанії")
+System_Ext(geocoder, "Сервіс геокодування", "Nominatim")
+System_Ext(router, "Сервіс маршрутизації", "OSRM")
+System_Ext(mail, "Сервіс сповіщень", "SMTP-провайдер")
+System_Ext(nav, "Навігаційний застосунок", "На смартфоні водія")
+
+Rel(guest, system, "Реєструє компанію")
+Rel(admin, system, "Керує персоналом,\nпереглядає журнал дій")
+Rel(dispatcher, system, "Імпортує замовлення,\nпланує та призначає маршрути")
+Rel(driver, system, "Переглядає рейс,\nфіксує доставку")
+Rel(system, geocoder, "Визначає координати\nза адресою")
+Rel(system, router, "Запитує матрицю\nвідстаней і часу")
+Rel(system, mail, "Надсилає запрошення\nта сповіщення водіям")
+Rel(system, nav, "Передає точки маршруту\nдля навігації")
+
+SHOW_LEGEND()
+@enduml

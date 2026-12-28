@@ -1,0 +1,37 @@
+@startuml
+!include <C4/C4_Container>
+title Система планування маршрутів доставки — контейнери
+LAYOUT_TOP_DOWN()
+skinparam shadowing false
+
+Person(guest, "Гість")
+Person(admin, "Адміністратор компанії")
+Person(dispatcher, "Диспетчер")
+Person(driver, "Водій")
+
+System_Boundary(platform, "Система планування маршрутів доставки") {
+  Container(spa, "Вебклієнт", "React, TypeScript", "Один застосунок для браузерів ПК та смартфона")
+  Container(web, "Вебсервер", "Nginx", "Роздає файли вебклієнта та проксіює запити до API")
+  Container(api, "Серверний застосунок", "ASP.NET Core, Kestrel", "Модульний моноліт. Виконує операції в межах компанії")
+  ContainerDb(db, "RouteOptimizerDb", "PostgreSQL", "Дані компаній, персоналу, замовлень і маршрутів")
+}
+
+System_Ext(geocoder, "Сервіс геокодування", "Nominatim")
+System_Ext(router, "Сервіс маршрутизації", "OSRM")
+System_Ext(mail, "Сервіс сповіщень", "SMTP-провайдер")
+System_Ext(nav, "Навігаційний застосунок", "На смартфоні водія")
+
+Rel(guest, spa, "Реєструє компанію")
+Rel(admin, spa, "Керує персоналом,\nпереглядає журнал дій")
+Rel(dispatcher, spa, "Імпортує замовлення,\nпланує та призначає маршрути")
+Rel(driver, spa, "На смартфоні переглядає свій маршрут\nі фіксує доставку")
+Rel(spa, web, "Завантажує файли, викликає API,\nпідписується на оновлення", "HTTPS, WSS")
+Rel(web, api, "Передає запити й з’єднання моніторингу", "HTTP/JSON, WebSocket")
+Rel(api, db, "Читає та зберігає дані компанії", "PostgreSQL через TLS")
+Rel(api, geocoder, "Геокодує адреси депо й замовлень", "HTTP/JSON")
+Rel(api, router, "Отримує матрицю відстаней і часу", "HTTP/JSON")
+Rel(api, mail, "Надсилає запрошення та призначення", "SMTP із STARTTLS")
+Rel(spa, nav, "За командою водія відкриває\nнаступну зупинку", "URI (deep link)")
+
+SHOW_LEGEND()
+@enduml

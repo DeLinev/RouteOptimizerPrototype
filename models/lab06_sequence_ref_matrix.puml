@@ -1,0 +1,37 @@
+@startuml SequenceDiagram_Ref_Matrix
+hide footbox
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam sequenceMessageAlign center
+skinparam maxMessageSize 65
+skinparam BoxPadding 8
+skinparam sequence {
+  ArrowColor #34465B
+  LifeLineBorderColor #738399
+  ParticipantBorderColor #34465B
+  ParticipantBackgroundColor #EDF3FA
+  ActorBorderColor #34465B
+  GroupBorderColor #738399
+  GroupBackgroundColor #F8FAFC
+  LifeLineBackgroundColor #E4EDF8
+}
+title Підвзаємодія: отримати матрицю відстаней і часу,\nдеталізація ref зі сценарію А
+actor "Диспетчер" as D
+participant "routingService :\nIRoutingService" as S
+participant "matrix :\nDistanceMatrix" as M
+
+D -> S : getDistanceMatrix(coordinates)
+activate S
+S -> M : getSize()
+activate M
+M --> S : size : int
+deactivate M
+
+S --> D : matrix : DistanceMatrix
+deactivate S
+note over D,M
+  Вихід: matrix для optimize(plan, matrix).
+  Матриця зберігається для наступних розрахунків цього набору точок.
+end note
+@enduml

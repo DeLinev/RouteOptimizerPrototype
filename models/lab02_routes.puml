@@ -1,0 +1,85 @@
+@startuml Routes_Classes
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+package "Routes" {
+  class Route {
+    -routeId: int
+    -totalDistanceKm: double
+    -estimatedDurationMin: int
+    -status: RouteStatus
+    -executionPhase: ExecutionPhase [0..1]
+    -currentStopIndex: int
+    -suspendedAt: DateTime [0..1]
+    -plannedStartTime: DateTime
+    -plannedEndTime: DateTime
+    +addStop(stop: RouteStop): void
+    +removeStop(stop: RouteStop): void
+    +reorderStops(newSequence: List<int>): void
+    +recalculateTimings(): void
+    -setStops(sequence: List<RouteStop>): void
+    +assign(driver: Driver, vehicle: Vehicle): void
+    +unassign(): void
+    +discard(): void
+    +start(): void
+    +departDepot(): void
+    +arriveAtStop(): void
+    +recordStopResult(result: DeliveryResult): void
+    +suspend(): void
+    +resume(): void
+    +complete(): void
+  }
+  class RouteStop {
+    -stopId: int
+    -sequenceNumber: int
+    -estimatedArrivalTime: DateTime
+    -actualArrivalTime: DateTime [0..1]
+    -status: StopStatus
+    -distanceFromPrevKm: double
+    -travelTimeFromPrevMin: int
+    +updateSequence(newNumber: int): void
+    ~setSequence(number: int): void
+    +markArrived(time: DateTime): void
+    +recordResult(result: DeliveryResult): void
+    +exportToNavigator(): String
+  }
+  class DeliveryResult {
+    -resultId: int
+    -deliveryTime: DateTime
+    -isSuccessful: boolean
+    -failureReason: String
+    -photoUrl: String
+    -comment: String
+    +recordSuccess(time: DateTime): void
+    +recordFailure(reason: String, photo: String): void
+  }
+  enum RouteStatus {
+    DRAFT
+    ASSIGNED
+    IN_PROGRESS
+    SUSPENDED
+    COMPLETED
+  }
+  enum ExecutionPhase {
+    LOADING
+    IN_TRANSIT
+    AT_STOP
+    RETURNING
+  }
+  enum StopStatus {
+    PENDING
+    COMPLETED
+    FAILED
+    SKIPPED
+  }
+}
+
+class Order
+
+Route "1" *-- "1..*" RouteStop : consists of
+RouteStop "0..1" --> "1" Order : delivers
+RouteStop "1" *-- "0..1" DeliveryResult : produces
+Route ..> RouteStatus
+Route ..> ExecutionPhase
+RouteStop ..> StopStatus
+@enduml

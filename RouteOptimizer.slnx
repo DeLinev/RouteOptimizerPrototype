@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/RouteOptimizer/RouteOptimizer.csproj" />
+  <Project Path="src/RouteOptimizer.Api/RouteOptimizer.Api.csproj" />
+  <Project Path="tests/RouteOptimizer.Tests/RouteOptimizer.Tests.csproj" />
+</Solution>

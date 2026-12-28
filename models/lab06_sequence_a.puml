@@ -1,0 +1,81 @@
+@startuml SequenceDiagram_A
+hide footbox
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam sequenceMessageAlign center
+skinparam maxMessageSize 65
+skinparam BoxPadding 8
+skinparam sequence {
+  ArrowColor #34465B
+  LifeLineBorderColor #738399
+  ParticipantBorderColor #34465B
+  ParticipantBackgroundColor #EDF3FA
+  ActorBorderColor #34465B
+  GroupBorderColor #738399
+  GroupBackgroundColor #F8FAFC
+  LifeLineBackgroundColor #E4EDF8
+}
+hide footbox
+title Сценарій А: побудова маршрутів із повторною оптимізацією
+actor "Диспетчер" as D
+participant "plan : RoutingPlan" as P
+participant "routingService :\nIRoutingService" as S
+participant "matrix :\nDistanceMatrix" as M
+participant "optimizer :\nRouteOptimizer" as O
+
+ref over D,M : Отримати матрицю відстаней і часу
+
+loop перша ітерація або погоджено повторний розрахунок
+  D -> O : optimize(plan, matrix)
+  activate O
+  create participant "route[i] : Route\nелемент списку routes[i]" as R
+  O -> R : new Route()
+  activate R
+  R --> O : route[i]
+  deactivate R
+  O -> O : validateConstraints(route[i])
+  activate O
+  O --> O : violations : List<String>
+  deactivate O
+  O --> D : routes[i] : List<Route>
+  deactivate O
+
+  D -> P : getUnassignedOrders()
+  activate P
+  P --> D : unassigned: List<Order>
+  deactivate P
+
+  alt unassigned порожній
+    note over D,P : Розрахунок завершено; routes[i] зберігаються.\nНаступної ітерації немає.
+  else unassigned не порожній
+    alt диспетчер додає транспорт і погоджує повторний розрахунок
+      D -> P : addVehicleDriverPair(vehicle, driver)
+      activate P
+      P --> D : завершено (void)
+      deactivate P
+      opt існують чорнові маршрути поточної ітерації
+        loop для кожного route[i] у routes[i]
+          D -> P : removeRoute(route[i])
+          activate P
+          P -> R : discard()
+          activate R
+          R --> P : завершено (void)
+          deactivate R
+          destroy R
+          P --> D : завершено (void)
+          deactivate P
+        end
+      end
+      note over D,O
+        Повторити optimize() для оновленого плану.
+      end note
+    else диспетчер припиняє повторні розрахунки
+      note over D,P
+        Зберегти поточні routes[i] і опрацювати список unassigned.
+        Наступної ітерації немає.
+      end note
+    end
+  end
+end
+@enduml
